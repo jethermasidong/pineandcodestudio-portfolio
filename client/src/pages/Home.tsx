@@ -245,10 +245,10 @@ function Reveal({
         direction === 'left'
             ? '-translate-x-6 opacity-80'
             : direction === 'right'
-            ? 'translate-x-6 opacity-80'
-            : direction === 'scale'
-            ? 'translate-y-4 scale-[0.97] opacity-80'
-            : 'translate-y-5 opacity-80';
+                ? 'translate-x-6 opacity-80'
+                : direction === 'scale'
+                    ? 'translate-y-4 scale-[0.97] opacity-80'
+                    : 'translate-y-5 opacity-80';
 
     return (
         <div
@@ -259,9 +259,8 @@ function Reveal({
                 transitionDuration: '750ms',
                 transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
             }}
-            className={`transform ${
-                visible ? 'translate-x-0 translate-y-0 scale-100 opacity-100' : hiddenClasses
-            } ${className}`}
+            className={`transform ${visible ? 'translate-x-0 translate-y-0 scale-100 opacity-100' : hiddenClasses
+                } ${className}`}
         >
             {children}
         </div>
@@ -274,13 +273,21 @@ export default function Home() {
     const [submitted, setSubmitted] = useState(false);
     const [showAllProjects, setShowAllProjects] = useState(false);
     const [scrollY, setScrollY] = useState(0);
+    const [isDesktop, setIsDesktop] = useState(false);
 
     const scrollProgress = useScrollProgress();
     const visibleProjects = showAllProjects ? PROJECTS : PROJECTS.slice(0, 4);
 
     useEffect(() => {
+        const mq = window.matchMedia('(min-width: 768px)');
+        const updateMatch = () => setIsDesktop(mq.matches);
+        updateMatch();
+        mq.addEventListener('change', updateMatch);
+
         const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (prefersReduced) return;
+        if (prefersReduced) {
+            return () => mq.removeEventListener('change', updateMatch);
+        }
 
         let rafId = 0;
         const onScroll = () => {
@@ -290,6 +297,7 @@ export default function Home() {
 
         window.addEventListener('scroll', onScroll, { passive: true });
         return () => {
+            mq.removeEventListener('change', updateMatch);
             cancelAnimationFrame(rafId);
             window.removeEventListener('scroll', onScroll);
         };
@@ -303,14 +311,17 @@ export default function Home() {
         setProjectBrief('');
     };
 
-    const heroParallaxFast = Math.min(scrollY * 0.16, 100);
-    const heroParallaxSlow = Math.min(scrollY * 0.07, 48);
-    const heroOpacity = Math.max(1 - scrollY / 900, 0.45);
-    const mascotDrift = Math.sin(scrollY * 0.008) * 6;
+    const heroParallaxFast = isDesktop ? Math.min(scrollY * 0.16, 100) : 0;
+    const heroParallaxSlow = isDesktop ? Math.min(scrollY * 0.07, 48) : 0;
+    const heroOpacity = isDesktop ? Math.max(1 - scrollY / 900, 0.45) : 1;
+    const mascotDrift = isDesktop ? Math.sin(scrollY * 0.008) * 6 : 0;
 
     return (
         <div className="min-h-screen overflow-x-clip bg-white text-[#0A0A0A] antialiased selection:bg-[#1E3A8A] selection:text-white">
             <style>{`
+                html {
+                    scroll-behavior: smooth;
+                }
                 @keyframes floatSoft {
                     0%, 100% { transform: translateY(0px); }
                     50% { transform: translateY(-6px); }
@@ -325,6 +336,15 @@ export default function Home() {
                 .animate-pulse-glow {
                     animation: pulseGlow 2.8s ease-in-out infinite;
                 }
+                @media (prefers-reduced-motion: reduce) {
+                    html {
+                        scroll-behavior: auto;
+                    }
+                    .animate-float-soft,
+                    .animate-pulse-glow {
+                        animation: none;
+                    }
+                }
             `}</style>
 
             <div
@@ -337,19 +357,19 @@ export default function Home() {
                 />
             </div>
 
-            <section id="hero" className="border-b border-neutral-200 bg-white">
-                <div className="mx-auto flex min-h-[88vh] max-w-360 flex-col justify-between px-6 py-8 sm:px-10 lg:px-14 lg:py-12">
-                    <header className="hero-animate grid grid-cols-2 items-center gap-4 border-b border-neutral-200 pb-5 md:grid-cols-3">
+            <section id="hero" className="scroll-mt-4 border-b border-neutral-200 bg-white">
+                <div className="mx-auto flex min-h-[78svh] max-w-360 flex-col justify-between px-5 py-6 sm:min-h-[88vh] sm:px-10 sm:py-8 lg:px-14 lg:py-12">
+                    <header className="hero-animate grid grid-cols-2 items-center gap-4 border-b border-neutral-200 pb-4 sm:pb-5 md:grid-cols-3">
                         <a
                             href="#hero"
-                            className="group flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#0A0A0A]"
+                            className="group flex touch-manipulation items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#0A0A0A] active:scale-[0.98] sm:gap-3 sm:tracking-[0.2em]"
                         >
                             <img
                                 src="/logo.jpeg"
                                 alt="Pine & Code Studio Logo"
-                                className="h-10 w-10 rounded-full object-cover transition-all duration-300 group-hover:scale-110 group-hover:rotate-3 group-hover:ring-2 group-hover:ring-[#1E3A8A]"
+                                className="h-9 w-9 shrink-0 rounded-full object-cover transition-all duration-300 md:group-hover:scale-110 md:group-hover:rotate-3 md:group-hover:ring-2 md:group-hover:ring-[#1E3A8A] sm:h-10 sm:w-10"
                             />
-                            <span className="transition-colors duration-300 group-hover:text-[#1E3A8A]">
+                            <span className="transition-colors duration-300 md:group-hover:text-[#1E3A8A]">
                                 Pine &amp; Code Studio
                             </span>
                         </a>
@@ -369,20 +389,20 @@ export default function Home() {
                             ))}
                         </nav>
 
-                        <span className="justify-self-end text-right text-xs font-medium uppercase tracking-[0.16em] text-neutral-500">
-                            Software &amp; Systems Services
+                        <span className="justify-self-end text-right text-[11px] font-medium uppercase tracking-[0.14em] text-neutral-500 sm:text-xs sm:tracking-[0.16em]">
+                            Software &amp; Systems
                         </span>
                     </header>
 
                     <nav
                         aria-label="Mobile sections"
-                        className="mt-4 flex flex-wrap items-center justify-center gap-5 border-b border-neutral-100 pb-4 text-xs font-medium uppercase tracking-[0.14em] text-neutral-600 md:hidden"
+                        className="sticky top-0 z-30 -mx-5 mt-3 flex flex-wrap items-center justify-center gap-2 border-b border-neutral-100 bg-white/95 px-4 py-2.5 backdrop-blur-sm md:hidden"
                     >
                         {NAV_LINKS.map((item) => (
                             <a
                                 key={item.href}
                                 href={item.href}
-                                className="transition-colors hover:text-[#1E3A8A]"
+                                className="touch-manipulation rounded-full px-3.5 py-2 text-xs font-medium uppercase tracking-[0.14em] text-neutral-700 transition-colors active:scale-95 active:bg-[#1E3A8A]/10 active:text-[#1E3A8A]"
                             >
                                 {item.label}
                             </a>
@@ -390,37 +410,37 @@ export default function Home() {
                     </nav>
 
                     <div
-                        className="my-auto grid gap-10 py-14 will-change-transform lg:grid-cols-12 lg:items-end"
+                        className="my-auto grid gap-8 py-10 will-change-transform sm:gap-10 sm:py-14 lg:grid-cols-12 lg:items-end"
                         style={{ opacity: heroOpacity }}
                     >
                         <div
                             className="will-change-transform lg:col-span-8"
                             style={{ transform: `translate3d(0, -${heroParallaxFast}px, 0)` }}
                         >
-                            <h1 className="hero-animate hero-delay-1 text-[2.6rem] font-semibold leading-[1.02] tracking-tight text-[#0A0A0A] sm:text-6xl lg:text-[5rem]">
+                            <h1 className="hero-animate hero-delay-1 text-[2.25rem] font-semibold leading-[1.06] tracking-tight text-[#0A0A0A] sm:text-6xl sm:leading-[1.02] lg:text-[5rem]">
                                 Quietly engineered software for business operations.
                             </h1>
                         </div>
 
                         <div
-                            className="hero-animate hero-delay-2 space-y-6 will-change-transform lg:col-span-4 lg:pb-2"
+                            className="hero-animate hero-delay-2 space-y-5 will-change-transform sm:space-y-6 lg:col-span-4 lg:pb-2"
                             style={{ transform: `translate3d(0, -${heroParallaxSlow}px, 0)` }}
                         >
-                            <p className="text-base leading-relaxed text-neutral-600">
+                            <p className="text-sm leading-relaxed text-neutral-600 sm:text-base">
                                 Welcome to Pine &amp; Code Studio. We design and build software,
                                 dashboards, custom web applications, and NFC tags for businesses.
                             </p>
-                            <div className="flex flex-wrap items-center gap-3">
+                            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                                 <a
                                     href="#contact"
-                                    className="animate-pulse-glow group inline-flex items-center gap-2 rounded-md bg-[#0A0A0A] px-6 py-3 text-sm font-medium text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#1E3A8A] hover:shadow-[0_10px_24px_rgba(30,58,138,0.28)] active:scale-[0.98]"
+                                    className="animate-pulse-glow group inline-flex touch-manipulation items-center justify-center gap-2 rounded-md bg-[#0A0A0A] px-6 py-3.5 text-sm font-medium text-white transition-all duration-300 active:scale-[0.98] active:bg-[#1E3A8A] md:py-3 md:hover:-translate-y-0.5 md:hover:bg-[#1E3A8A] md:hover:shadow-[0_10px_24px_rgba(30,58,138,0.28)]"
                                 >
                                     Start a Conversation
-                                    <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                                    <ArrowUpRight className="h-4 w-4 transition-transform duration-300 md:group-hover:-translate-y-0.5 md:group-hover:translate-x-0.5" />
                                 </a>
                                 <a
                                     href="#services"
-                                    className="group inline-flex items-center gap-2 rounded-md border border-neutral-300 px-6 py-3 text-sm font-medium text-[#0A0A0A] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#1E3A8A] hover:bg-[#1E3A8A]/5 hover:text-[#1E3A8A] active:scale-[0.98]"
+                                    className="group inline-flex touch-manipulation items-center justify-center gap-2 rounded-md border border-neutral-300 px-6 py-3.5 text-sm font-medium text-[#0A0A0A] transition-all duration-300 active:scale-[0.98] active:border-[#1E3A8A] active:bg-[#1E3A8A]/5 active:text-[#1E3A8A] md:py-3 md:hover:-translate-y-0.5 md:hover:border-[#1E3A8A] md:hover:bg-[#1E3A8A]/5 md:hover:text-[#1E3A8A]"
                                 >
                                     Services
                                 </a>
@@ -430,13 +450,13 @@ export default function Home() {
                 </div>
             </section>
 
-            <section id="about" className="border-b border-neutral-200 bg-[#F7F8F8]">
-                <div className="mx-auto max-w-360 px-6 py-20 sm:px-10 lg:px-14 lg:py-24">
+            <section id="about" className="scroll-mt-14 border-b border-neutral-200 bg-[#F7F8F8]">
+                <div className="mx-auto max-w-360 px-5 py-16 sm:px-10 sm:py-20 lg:px-14 lg:py-24">
                     <Reveal
                         direction="curtain"
                         className="mx-auto flex max-w-2xl flex-col items-center text-center"
                     >
-                        <h2 className="mt-4 text-4xl font-semibold tracking-tight text-[#0A0A0A] sm:text-5xl">
+                        <h2 className="mt-2 text-3xl font-semibold tracking-tight text-[#0A0A0A] sm:mt-4 sm:text-5xl">
                             Why Choose Pine &amp; Code Studio
                         </h2>
                         <p className="mt-3 text-sm leading-relaxed text-neutral-600 sm:text-base">
@@ -445,25 +465,25 @@ export default function Home() {
                         </p>
                     </Reveal>
 
-                    <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="mt-10 grid gap-4 sm:mt-12 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
                         {ABOUT_CARDS.map((card, i) => {
                             const isWhite = card.tone === 'white';
 
                             return (
                                 <Reveal key={card.pose} direction="tilt" delay={i * 110}>
                                     <article
-                                        className={`group relative flex aspect-4/5 w-full flex-col justify-between overflow-hidden rounded-2xl border p-4 transition-all duration-500 hover:-translate-y-2 hover:border-[#1E3A8A] hover:shadow-[0_20px_40px_rgba(30,58,138,0.18)] ${
-                                            isWhite
+                                        className={`group relative flex aspect-4/5 w-full flex-col justify-between overflow-hidden rounded-2xl border p-4 transition-all duration-500 active:scale-[0.99] active:border-[#1E3A8A] md:hover:-translate-y-2 md:hover:border-[#1E3A8A] md:hover:shadow-[0_20px_40px_rgba(30,58,138,0.18)] ${isWhite
                                                 ? 'border-neutral-200 bg-white/25 text-[#0A0A0A]'
                                                 : 'border-neutral-800 bg-[#0A0A0A]/25 text-white'
-                                        }`}
+                                            }`}
                                     >
                                         <div
-                                            className="animate-float-soft flex flex-1 items-center justify-center px-2 pt-3 pb-2 transition-transform duration-500 group-hover:scale-105"
+                                            className="animate-float-soft flex flex-1 items-center justify-center px-2 pt-3 pb-2 transition-transform duration-500 md:group-hover:scale-105"
                                             style={{
-                                                transform: `translate3d(0, ${
-                                                    i % 2 === 0 ? mascotDrift : -mascotDrift
-                                                }px, 0)`,
+                                                transform: isDesktop
+                                                    ? `translate3d(0, ${i % 2 === 0 ? mascotDrift : -mascotDrift
+                                                    }px, 0)`
+                                                    : undefined,
                                             }}
                                         >
                                             <Mascot
@@ -473,25 +493,23 @@ export default function Home() {
                                         </div>
 
                                         <div
-                                            className={`relative z-10 flex items-center justify-between gap-3 rounded-xl border px-4 py-3 transition-all duration-300 group-hover:-translate-y-0.5 ${
-                                                isWhite
+                                            className={`relative z-10 flex items-center justify-between gap-3 rounded-xl border px-4 py-3 transition-all duration-300 md:group-hover:-translate-y-0.5 ${isWhite
                                                     ? 'border-neutral-900/15 bg-white/85 text-[#0A0A0A]'
                                                     : 'border-white/15 bg-[#0A0A0A]/85 text-white'
-                                            }`}
+                                                }`}
                                         >
                                             <div>
-                                                <p className="text-2xl font-bold leading-none tracking-tight transition-transform duration-300 group-hover:translate-x-0.5">
+                                                <p className="text-2xl font-bold leading-none tracking-tight transition-transform duration-300 md:group-hover:translate-x-0.5">
                                                     {card.metric}
                                                 </p>
                                                 <p
-                                                    className={`mt-1 text-xs ${
-                                                        isWhite ? 'text-neutral-700' : 'text-neutral-200'
-                                                    }`}
+                                                    className={`mt-1 text-xs ${isWhite ? 'text-neutral-700' : 'text-neutral-200'
+                                                        }`}
                                                 >
                                                     {card.label}
                                                 </p>
                                             </div>
-                                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[#1E3A8A] transition-all duration-300 group-hover:scale-110 group-hover:rotate-12 group-hover:bg-[#1E3A8A] group-hover:text-white">
+                                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[#1E3A8A] transition-all duration-300 md:group-hover:scale-110 md:group-hover:rotate-12 md:group-hover:bg-[#1E3A8A] md:group-hover:text-white">
                                                 <Crown className="h-4 w-4" />
                                             </span>
                                         </div>
@@ -503,15 +521,15 @@ export default function Home() {
                 </div>
             </section>
 
-            <section id="projects" className="border-b border-neutral-200 bg-white">
-                <div className="mx-auto max-w-360 px-6 py-20 sm:px-10 lg:px-14 lg:py-24">
+            <section id="projects" className="scroll-mt-14 border-b border-neutral-200 bg-white">
+                <div className="mx-auto max-w-360 px-5 py-16 sm:px-10 sm:py-20 lg:px-14 lg:py-24">
                     <Reveal direction="curtain">
-                        <div className="flex flex-col justify-between gap-4 border-b border-neutral-200 pb-8 sm:flex-row sm:items-end">
+                        <div className="flex flex-col justify-between gap-4 border-b border-neutral-200 pb-6 sm:flex-row sm:items-end sm:pb-8">
                             <div>
                                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#1E3A8A]">
                                     Projects
                                 </p>
-                                <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#0A0A0A] sm:text-4xl">
+                                <h2 className="mt-2.5 text-3xl font-semibold tracking-tight text-[#0A0A0A] sm:mt-3 sm:text-4xl">
                                     Representative systems &amp; builds.
                                 </h2>
                             </div>
@@ -521,17 +539,17 @@ export default function Home() {
                         </div>
                     </Reveal>
 
-                    <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="mt-8 grid gap-4 sm:mt-10 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
                         {visibleProjects.map((project, i) => (
                             <Reveal key={project.id} direction="scale" delay={i * 100}>
-                                <article className="group flex h-full flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white transition-all duration-500 hover:-translate-y-1.5 hover:border-[#1E3A8A] hover:shadow-[0_16px_34px_rgba(30,58,138,0.12)]">
+                                <article className="group flex h-full flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white transition-all duration-500 active:scale-[0.99] active:border-[#1E3A8A] md:hover:-translate-y-1.5 md:hover:border-[#1E3A8A] md:hover:shadow-[0_16px_34px_rgba(30,58,138,0.12)]">
                                     <div className="relative aspect-video w-full overflow-hidden border-b border-neutral-200 bg-[#F7F8F8]">
                                         <img
                                             src={project.image}
                                             alt={project.title}
-                                            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
+                                            className="h-full w-full object-cover transition-transform duration-700 ease-out md:group-hover:scale-110"
                                         />
-                                        <span className="absolute top-3 left-3 rounded bg-[#0A0A0A]/90 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-white backdrop-blur-sm transition-transform duration-300 group-hover:translate-x-0.5">
+                                        <span className="absolute top-3 left-3 rounded bg-[#0A0A0A]/90 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-white backdrop-blur-sm transition-transform duration-300 md:group-hover:translate-x-0.5">
                                             <span className="text-[#60A5FA]">{project.index}</span>{' '}
                                             / {project.year}
                                         </span>
@@ -542,7 +560,7 @@ export default function Home() {
                                             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#1E3A8A]">
                                                 {project.category}
                                             </p>
-                                            <h3 className="mt-1.5 text-lg font-extrabold tracking-tight text-[#0A0A0A] transition-colors duration-300 group-hover:text-[#1E3A8A]">
+                                            <h3 className="mt-1.5 text-lg font-extrabold tracking-tight text-[#0A0A0A] transition-colors duration-300 md:group-hover:text-[#1E3A8A]">
                                                 {project.title}
                                             </h3>
                                             <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-neutral-600">
@@ -555,14 +573,14 @@ export default function Home() {
                                                 {project.tags.map((tag) => (
                                                     <span
                                                         key={tag}
-                                                        className="rounded border border-neutral-200 bg-[#F7F8F8] px-2 py-0.5 text-[10px] font-medium text-neutral-700 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:border-[#1E3A8A]/40"
+                                                        className="rounded border border-neutral-200 bg-[#F7F8F8] px-2 py-0.5 text-[10px] font-medium text-neutral-700 transition-all duration-300 md:group-hover:-translate-y-0.5 md:group-hover:border-[#1E3A8A]/40"
                                                     >
                                                         {tag}
                                                     </span>
                                                 ))}
                                             </div>
-                                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-neutral-200 text-[#0A0A0A] transition-all duration-300 group-hover:scale-110 group-hover:border-[#1E3A8A] group-hover:bg-[#1E3A8A] group-hover:text-white">
-                                                <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-neutral-200 text-[#0A0A0A] transition-all duration-300 active:scale-95 active:border-[#1E3A8A] active:bg-[#1E3A8A] active:text-white md:group-hover:scale-110 md:group-hover:border-[#1E3A8A] md:group-hover:bg-[#1E3A8A] md:group-hover:text-white">
+                                                <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 md:group-hover:-translate-y-0.5 md:group-hover:translate-x-0.5" />
                                             </span>
                                         </div>
                                     </div>
@@ -576,15 +594,14 @@ export default function Home() {
                             <button
                                 type="button"
                                 onClick={() => setShowAllProjects((prev) => !prev)}
-                                className="group inline-flex items-center gap-2 rounded-md border border-[#0A0A0A] bg-white px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#0A0A0A] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#1E3A8A] hover:bg-[#1E3A8A] hover:text-white active:scale-[0.98]"
+                                className="group inline-flex touch-manipulation items-center gap-2 rounded-md border border-[#0A0A0A] bg-white px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-[#0A0A0A] transition-all duration-300 active:scale-[0.98] active:border-[#1E3A8A] active:bg-[#1E3A8A] active:text-white md:py-2.5 md:hover:-translate-y-0.5 md:hover:border-[#1E3A8A] md:hover:bg-[#1E3A8A] md:hover:text-white"
                             >
                                 {showAllProjects ? 'Show Less' : 'More'}
                                 <ArrowUpRight
-                                    className={`h-3.5 w-3.5 transition-transform duration-300 ${
-                                        showAllProjects
+                                    className={`h-3.5 w-3.5 transition-transform duration-300 ${showAllProjects
                                             ? 'rotate-90'
-                                            : 'group-hover:-translate-y-0.5 group-hover:translate-x-0.5'
-                                    }`}
+                                            : 'md:group-hover:-translate-y-0.5 md:group-hover:translate-x-0.5'
+                                        }`}
                                 />
                             </button>
                         </div>
@@ -592,31 +609,31 @@ export default function Home() {
                 </div>
             </section>
 
-            <section id="services" className="border-b border-neutral-200 bg-[#F7F8F8]">
-                <div className="mx-auto max-w-360 px-6 py-20 sm:px-10 lg:px-14 lg:py-24">
+            <section id="services" className="scroll-mt-14 border-b border-neutral-200 bg-[#F7F8F8]">
+                <div className="mx-auto max-w-360 px-5 py-16 sm:px-10 sm:py-20 lg:px-14 lg:py-24">
                     <Reveal direction="curtain">
                         <div className="max-w-2xl">
                             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#1E3A8A]">
                                 Services
                             </p>
-                            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#0A0A0A] sm:text-4xl">
+                            <h2 className="mt-2.5 text-3xl font-semibold tracking-tight text-[#0A0A0A] sm:mt-3 sm:text-4xl">
                                 Focused capabilities from architecture to launch.
                             </h2>
                         </div>
                     </Reveal>
 
-                    <div className="mt-12 grid gap-6 md:grid-cols-3">
+                    <div className="mt-8 grid gap-4 sm:mt-12 sm:gap-6 md:grid-cols-3">
                         {SERVICES.map((service, i) => (
                             <Reveal key={service.number} direction="tilt" delay={i * 115}>
-                                <div className="group flex h-full flex-col justify-between rounded-lg border border-neutral-200 bg-white p-8 transition-all duration-500 hover:-translate-y-2 hover:border-[#1E3A8A] hover:shadow-[0_18px_36px_rgba(30,58,138,0.11)]">
+                                <div className="group flex h-full flex-col justify-between rounded-lg border border-neutral-200 bg-white p-6 transition-all duration-500 active:scale-[0.99] active:border-[#1E3A8A] sm:p-8 md:hover:-translate-y-2 md:hover:border-[#1E3A8A] md:hover:shadow-[0_18px_36px_rgba(30,58,138,0.11)]">
                                     <div>
                                         <div className="flex items-center justify-between">
-                                            <div className="flex h-11 w-11 items-center justify-center rounded-md bg-[#1E3A8A]/10 transition-all duration-300 group-hover:scale-110 group-hover:-rotate-6 group-hover:bg-[#1E3A8A]/20">
+                                            <div className="flex h-11 w-11 items-center justify-center rounded-md bg-[#1E3A8A]/10 transition-all duration-300 md:group-hover:scale-110 md:group-hover:-rotate-6 md:group-hover:bg-[#1E3A8A]/20">
                                                 {service.icon}
                                             </div>
                                         </div>
 
-                                        <h3 className="mt-6 text-xl font-bold text-[#0A0A0A] transition-colors duration-300 group-hover:text-[#1E3A8A]">
+                                        <h3 className="mt-5 text-xl font-bold text-[#0A0A0A] transition-colors duration-300 sm:mt-6 md:group-hover:text-[#1E3A8A]">
                                             {service.title}
                                         </h3>
                                         <p className="mt-2.5 text-sm leading-relaxed text-neutral-600">
@@ -626,10 +643,10 @@ export default function Home() {
 
                                     <a
                                         href="#contact"
-                                        className="mt-8 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#0A0A0A] transition-all duration-300 group-hover:translate-x-1 group-hover:text-[#1E3A8A]"
+                                        className="mt-7 inline-flex touch-manipulation items-center gap-1.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#0A0A0A] transition-all duration-300 active:translate-x-1 active:text-[#1E3A8A] sm:mt-8 md:group-hover:translate-x-1 md:group-hover:text-[#1E3A8A]"
                                     >
                                         Scope service
-                                        <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                                        <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 md:group-hover:-translate-y-0.5 md:group-hover:translate-x-0.5" />
                                     </a>
                                 </div>
                             </Reveal>
@@ -638,15 +655,15 @@ export default function Home() {
                 </div>
             </section>
 
-            <section id="contact" className="bg-[#0A0A0A] text-white">
-                <div className="mx-auto max-w-360 px-6 py-20 sm:px-10 lg:px-14 lg:py-24">
-                    <div className="grid gap-14 lg:grid-cols-12 lg:items-start">
+            <section id="contact" className="scroll-mt-14 bg-[#0A0A0A] text-white">
+                <div className="mx-auto max-w-360 px-5 py-16 sm:px-10 sm:py-20 lg:px-14 lg:py-24">
+                    <div className="grid gap-10 sm:gap-14 lg:grid-cols-12 lg:items-start">
                         <Reveal direction="left" className="space-y-6 lg:col-span-5">
                             <div>
                                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#60A5FA]">
                                     Contact
                                 </p>
-                                <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+                                <h2 className="mt-2.5 text-3xl font-semibold tracking-tight text-white sm:mt-3 sm:text-4xl">
                                     WORK WITH US
                                 </h2>
                                 <p className="mt-4 text-sm leading-relaxed text-neutral-400 sm:text-base">
@@ -655,23 +672,28 @@ export default function Home() {
                                 </p>
                             </div>
 
-                            <ul className="space-y-4 border-t border-white/10 pt-6 text-sm text-neutral-300">
-                                <li className="flex items-center gap-3 transition-transform duration-300 hover:translate-x-1.5">
-                                    <Mail className="h-4 w-4 text-[#60A5FA]" />
+                            <ul className="space-y-3 border-t border-white/10 pt-6 text-sm text-neutral-300 sm:space-y-4">
+                                <li className="flex items-center gap-3 transition-transform duration-300 md:hover:translate-x-1.5">
+                                    <Mail className="h-4 w-4 shrink-0 text-[#60A5FA]" />
                                     <a
                                         href="mailto:pineandcodestudioph@gmail.com"
-                                        className="transition-colors hover:text-white"
+                                        className="touch-manipulation break-all py-1 transition-colors active:text-white md:hover:text-white"
                                     >
                                         pineandcodestudioph@gmail.com
                                     </a>
                                 </li>
-                                <li className="flex items-center gap-3 transition-transform duration-300 hover:translate-x-1.5">
-                                    <Phone className="h-4 w-4 text-[#60A5FA]" />
-                                    <span>+63 962 263 5703</span>
+                                <li className="flex items-center gap-3 transition-transform duration-300 md:hover:translate-x-1.5">
+                                    <Phone className="h-4 w-4 shrink-0 text-[#60A5FA]" />
+                                    <a
+                                        href="tel:+639622635703"
+                                        className="touch-manipulation py-1 transition-colors active:text-white md:hover:text-white"
+                                    >
+                                        +63 962 263 5703
+                                    </a>
                                 </li>
-                                <li className="flex items-center gap-3 transition-transform duration-300 hover:translate-x-1.5">
-                                    <MapPin className="h-4 w-4 text-[#60A5FA]" />
-                                    <span>Metro Manila, Philippines</span>
+                                <li className="flex items-center gap-3 transition-transform duration-300 md:hover:translate-x-1.5">
+                                    <MapPin className="h-4 w-4 shrink-0 text-[#60A5FA]" />
+                                    <span className="py-1">Metro Manila, Philippines</span>
                                 </li>
                             </ul>
                         </Reveal>
@@ -679,7 +701,7 @@ export default function Home() {
                         <Reveal direction="right" delay={120} className="lg:col-span-7">
                             <form
                                 onSubmit={handleSubmit}
-                                className="space-y-5 rounded-lg border border-white/10 bg-[#121212] p-7 transition-all duration-300 focus-within:border-[#1E3A8A] focus-within:shadow-[0_0_0_1px_rgba(30,58,138,0.4)] sm:p-9"
+                                className="space-y-5 rounded-lg border border-white/10 bg-[#121212] p-5 transition-all duration-300 focus-within:border-[#1E3A8A] focus-within:shadow-[0_0_0_1px_rgba(30,58,138,0.4)] sm:p-9"
                             >
                                 <div className="grid gap-5 sm:grid-cols-2">
                                     <div className="sm:col-span-2">
@@ -692,11 +714,13 @@ export default function Home() {
                                         <input
                                             id="contact-email"
                                             type="email"
+                                            inputMode="email"
+                                            autoComplete="email"
                                             required
                                             value={email}
                                             onChange={(e) => setEmail(e.target.value)}
                                             placeholder="name@company.com"
-                                            className="mt-2 w-full rounded-md border border-white/15 bg-[#0A0A0A] px-4 py-3 text-sm text-white placeholder-neutral-500 outline-none transition-all duration-300 focus:-translate-y-0.5 focus:border-[#3B82F6]"
+                                            className="mt-2 w-full rounded-md border border-white/15 bg-[#0A0A0A] px-4 py-3 text-base text-white placeholder-neutral-500 outline-none transition-all duration-300 focus:border-[#3B82F6] sm:text-sm md:focus:-translate-y-0.5"
                                         />
                                     </div>
 
@@ -713,22 +737,22 @@ export default function Home() {
                                             value={projectBrief}
                                             onChange={(e) => setProjectBrief(e.target.value)}
                                             placeholder="What are you building, and when do you plan to launch?"
-                                            className="mt-2 w-full rounded-md border border-white/15 bg-[#0A0A0A] px-4 py-3 text-sm text-white placeholder-neutral-500 outline-none transition-all duration-300 focus:-translate-y-0.5 focus:border-[#3B82F6]"
+                                            className="mt-2 w-full rounded-md border border-white/15 bg-[#0A0A0A] px-4 py-3 text-base text-white placeholder-neutral-500 outline-none transition-all duration-300 focus:border-[#3B82F6] sm:text-sm md:focus:-translate-y-0.5"
                                         />
                                     </div>
                                 </div>
 
-                                <div className="flex flex-col items-start justify-between gap-4 pt-1 sm:flex-row sm:items-center">
+                                <div className="flex flex-col items-stretch justify-between gap-4 pt-1 sm:flex-row sm:items-center">
                                     <button
                                         type="submit"
-                                        className="group inline-flex items-center gap-2 rounded-md bg-[#1E3A8A] px-6 py-3 text-sm font-medium text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#172554] active:scale-[0.98]"
+                                        className="group inline-flex touch-manipulation items-center justify-center gap-2 rounded-md bg-[#1E3A8A] px-6 py-3.5 text-sm font-medium text-white transition-all duration-300 active:scale-[0.98] active:bg-[#172554] sm:py-3 md:hover:-translate-y-0.5 md:hover:bg-[#172554]"
                                     >
                                         Send Inquiry
-                                        <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                                        <ArrowUpRight className="h-4 w-4 transition-transform duration-300 md:group-hover:-translate-y-0.5 md:group-hover:translate-x-0.5" />
                                     </button>
 
                                     {submitted && (
-                                        <p className="text-sm text-[#60A5FA] transition-all duration-300">
+                                        <p className="text-center text-sm text-[#60A5FA] transition-all duration-300 sm:text-left">
                                             Inquiry recorded. We will follow up shortly.
                                         </p>
                                     )}
@@ -737,12 +761,12 @@ export default function Home() {
                         </Reveal>
                     </div>
 
-                    <footer className="mt-20 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-8 text-xs text-neutral-500 sm:flex-row sm:items-center">
+                    <footer className="mt-14 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-8 text-xs text-neutral-500 sm:mt-20 sm:flex-row sm:items-center">
                         <div className="group flex items-center gap-2.5 text-neutral-200">
                             <img
                                 src="logo.jpeg"
                                 alt="logo"
-                                className="h-8 w-8 rounded-full transition-transform duration-300 group-hover:rotate-6 group-hover:scale-105"
+                                className="h-8 w-8 rounded-full transition-transform duration-300 md:group-hover:rotate-6 md:group-hover:scale-105"
                             />
                             <span className="font-medium">Pine &amp; Code Studio</span>
                         </div>
